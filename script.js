@@ -1429,6 +1429,12 @@ document.addEventListener("DOMContentLoaded", () => {
     <button onclick="exportToPDF()" class="export-btn">
       <i class="fas fa-file-pdf" style="color: white;"></i> Export Result as PDF
     </button>
+    <button type="button" class="export-btn" data-i18n="exportData">
+      <i class="fas fa-file-export"></i> Export Data
+    </button>
+    <button type="button" class="export-btn import-btn" data-i18n="importData">
+      <i class="fas fa-file-import"></i> Import Data
+    </button>
     <button onclick="clearAllResults()" class="clear-btn">
       <i class="fas fa-trash-alt"></i> Clear All Results
     </button>
@@ -1679,7 +1685,8 @@ document.addEventListener("DOMContentLoaded", () => {
             };
             reader.readAsText(file);
           }
-        });
+          e.target.value = '';
+        }, { once: true });
       } else {
         alert('Invalid option selected. Data not imported.');
       }
@@ -1687,6 +1694,34 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error('Error importing data:', error);
       alert('Error importing data. Please try again.');
     }
+  }
+
+  // Imported files are untrusted: keep only simple result markup, no scripts
+  function cleanHtml(html) {
+    const page = new DOMParser().parseFromString(String(html), 'text/html');
+    const allowed = ['DIV', 'SPAN', 'P', 'H2', 'H3', 'H4', 'STRONG', 'BR', 'I', 'UL', 'LI'];
+    page.body.querySelectorAll('*').forEach(element => {
+      if (!allowed.includes(element.tagName)) {
+        element.remove();
+        return;
+      }
+      [...element.attributes].forEach(({ name }) => {
+        if (name !== 'class') element.removeAttribute(name);
+      });
+    });
+    return page.body.innerHTML;
+  }
+
+  // Keep only the numbers and yes/no values of known years
+  function cleanYearResults(results) {
+    const clean = {};
+    ['1', '2', '3', '4'].forEach(year => {
+      if (results && typeof results[year] === 'object' && results[year] !== null) {
+        clean[year] = JSON.parse(JSON.stringify(results[year]), (key, value) =>
+          typeof value === 'string' ? value.replace(/[<>&"'`]/g, '') : value);
+      }
+    });
+    return clean;
   }
 
   // Helper function to load data
@@ -1714,17 +1749,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (data.results) {
         // Restore year-wise results
         if (data.results.yearWiseResults) {
-          Object.assign(yearWiseResults, data.results.yearWiseResults);
+          Object.assign(yearWiseResults, cleanYearResults(data.results.yearWiseResults));
         }
         
         // Restore CGPA result
         if (data.results.cgpaResult) {
-          document.getElementById('cgpa-result').innerHTML = data.results.cgpaResult;
+          document.getElementById('cgpa-result').innerHTML = cleanHtml(data.results.cgpaResult);
         }
         
         // Restore summary results
         if (data.results.summaryResults) {
-          document.getElementById('summary-results').innerHTML = data.results.summaryResults;
+          document.getElementById('summary-results').innerHTML = cleanHtml(data.results.summaryResults);
         }
       }
       
@@ -1747,41 +1782,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add event listeners for export/import buttons
   document.querySelector('.export-btn[data-i18n="exportData"]').addEventListener('click', exportData);
   document.querySelector('.import-btn[data-i18n="importData"]').addEventListener('click', importData);
-
-  // Load saved data when the page loads
-  document.addEventListener('DOMContentLoaded', () => {
-    const savedData = localStorage.getItem('cgpaCalculatorData');
-    if (savedData) {
-      try {
-        const data = JSON.parse(savedData);
-        loadData(data);
-      } catch (error) {
-        console.error('Error loading saved data:', error);
-      }
-    }
-  });
-
-  // Set icons for static elements
-  document.querySelector('.theme-label').innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
-  document.querySelector('h1').innerHTML = '<i class="fas fa-calculator"></i> CGPA Calculator by Alimul Avro';
-  document.querySelector('h2[data-i18n="calculateCGPA"]').innerHTML = '<i class="fas fa-calculator"></i> Calculate CGPA';
-  
-  // Set icons for buttons
-  document.getElementById('calculate-cgpa-1').innerHTML = '<i class="fas fa-calculator"></i> Calculate CGPA (1 Year)';
-  document.getElementById('calculate-cgpa-2').innerHTML = '<i class="fas fa-calculator"></i> Calculate CGPA (2 Years)';
-  document.getElementById('calculate-cgpa-3').innerHTML = '<i class="fas fa-calculator"></i> Calculate CGPA (3 Years)';
-  document.getElementById('calculate-cgpa-4').innerHTML = '<i class="fas fa-calculator"></i> Calculate CGPA (4 Years)';
-  
-  // Set icons for labels
-  document.querySelector('label[for="department"]').innerHTML = '<i class="fas fa-building"></i> Department:';
-  document.querySelector('label[for="year"]').innerHTML = '<i class="fas fa-calendar-alt"></i> Year:';
-  
-  // Set icon for load courses button
-  document.getElementById('load-courses-btn').innerHTML = '<i class="fas fa-download" style="color: white;"></i> Load Courses';
-  
-  // Set icons for action buttons
-  document.querySelector('.export-btn[data-i18n="exportPDF"]').innerHTML = '<i class="fas fa-file-pdf" style="color: white;"></i> Export Result as PDF';
-  document.querySelector('.clear-btn').innerHTML = '<i class="fas fa-trash-alt"></i> Clear All Results';
 
   // Update footer content
   const footerContent = document.querySelector('.footer-content');
