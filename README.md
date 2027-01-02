@@ -12,6 +12,20 @@
 
 ---
 
+<!-- tour:start (made from the release notes and the tour on alimul-avro.github.io, so edit it there) -->
+## Try it live
+
+Work out a year's GPA and your overall CGPA. **[Open CGPA Calculator](https://alimul-avro.github.io/cgpa-calculator/)**. It is free and runs in your browser.
+
+<a href="https://alimul-avro.github.io/cgpa-calculator/"><img src="https://alimul-avro.github.io/home/img/tool-cgpa-calculator.webp" width="560" alt="CGPA Calculator" /></a>
+
+### How to use it
+
+1. Choose your department and year, or add courses yourself.
+2. Enter each course's credits and pick its grade.
+3. Calculate to see the GPA for that year and your overall CGPA.
+<!-- tour:end -->
+
 ## Features
 
 - Add courses with credit hours and grade points to compute weighted GPA/CGPA instantly.
